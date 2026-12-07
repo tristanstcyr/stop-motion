@@ -9,6 +9,7 @@ import { exportVersion, type ExportKind } from '../project/export-version';
 import { ExportFlow, type ExportState } from './export-flow';
 import { exportLabel, exportMenu, exportStatusIcon } from './export-menu';
 import './filmstrip';
+import '../ui/appearance';
 
 export interface EditorSession {
   project: Project;
@@ -410,6 +411,7 @@ class MotionEditor extends LitElement {
           <button class="primary" type="submit" ?disabled=${this.busy}>Save settings</button>
           <button type="button" @click=${() => this.closePanel()}>Cancel</button>
         </form>
+        <motion-appearance class="editor-appearance"></motion-appearance>
       </section>`;
     return nothing;
   }

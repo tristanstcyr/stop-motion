@@ -40,7 +40,7 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 const validSize = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 2;
-const invalid = () => new Error('This is not a valid Stop Motion project file.');
+const invalid = () => new Error('This is not a valid WiggleFrame project file.');
 
 export async function unpack(file: Blob, id: string, frameId: () => string, now: number) {
   if (file.size < 4 || file.size > maxFile) throw invalid();
@@ -55,7 +55,7 @@ export async function unpack(file: Blob, id: string, frameId: () => string, now:
   }
   if (!record(header) || header.format !== 'stop-motion') throw invalid();
   if (header.version !== version)
-    throw new Error('This project needs a different version of Stop Motion.');
+    throw new Error('This project needs a different version of WiggleFrame.');
   const { title, shape, fps, ghost, opacity, sizes } = header;
   if (
     typeof title !== 'string' ||

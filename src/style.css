@@ -1,16 +1,52 @@
 :root {
   font-family: ui-rounded, 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
-  color: #18223a;
-  background: #fbf6ee;
+  color: var(--ink);
+  background: var(--paper);
   --ink: #18223a;
   --paper: #fbf6ee;
   --muted: #515c73;
   --border: #a8a8b1;
+  --outline: #18223a;
   --purple: #4932c1;
   --soft-purple: #e9e2ff;
   --coral: #ff7059;
+  --chrome: #18223a;
+  --raised: #fff;
+  --hover: #eee8df;
+  --primary-hover: #352290;
+  --link: #4932c1;
+  --focus: #7555fa;
+  --error-bg: #ffdfd7;
+  --error-ink: #69271c;
+  --panel-shadow: #18223a20;
   font-synthesis: none;
   color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #ecebf7;
+  --paper: #11162a;
+  --muted: #b6bbd3;
+  --border: #737d9b;
+  --outline: #858eae;
+  --purple: #7254dc;
+  --soft-purple: #2e2752;
+  --chrome: #171d31;
+  --raised: #202940;
+  --hover: #28314d;
+  --primary-hover: #694acb;
+  --link: #c3b5ff;
+  --focus: #b197fc;
+  --error-bg: #49242b;
+  --error-ink: #ffd7d0;
+  --panel-shadow: #0007;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    background: #11162a;
+    color: #ecebf7;
+  }
 }
 * {
   box-sizing: border-box;
@@ -40,7 +76,7 @@ button,
   gap: 0.35rem;
   min-height: 44px;
   padding: 0.55rem 0.85rem;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--outline);
   border-radius: 0.72rem;
   color: var(--ink);
   background: var(--paper);
@@ -53,10 +89,10 @@ input:disabled {
   cursor: default;
 }
 button:hover:not(:disabled) {
-  background: #eee8df;
+  background: var(--hover);
 }
 :focus-visible {
-  outline: 3px solid #7555fa;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 h1 {
@@ -80,19 +116,19 @@ h2 {
 .primary,
 .download {
   background: var(--purple);
-  border-color: var(--purple);
+  border-color: var(--link);
   color: #fff;
 }
 .primary:hover:not(:disabled),
 .download:hover {
-  background: #352290;
+  background: var(--primary-hover);
 }
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   min-height: 3.75rem;
-  background: var(--ink);
+  background: var(--chrome);
   color: #fff;
   padding: 0.45rem clamp(0.75rem, 3vw, 2.5rem);
   gap: 0.35rem;
@@ -201,7 +237,7 @@ h2 {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  color: var(--purple);
+  color: var(--link);
   text-decoration: underline;
   font-weight: 750;
   cursor: pointer;
@@ -214,7 +250,7 @@ h2 {
   cursor: pointer;
 }
 .file-link:focus-within {
-  outline: 3px solid #7555fa;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .setup {
@@ -237,7 +273,7 @@ h2 {
   align-items: center;
   gap: 0.75rem;
   min-height: 64px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--outline);
   border-radius: 0.8rem;
   margin: 0.6rem 0;
   padding: 0.55rem 0.8rem;
@@ -245,13 +281,13 @@ h2 {
 }
 .shape.chosen {
   background: var(--soft-purple);
-  border-color: var(--purple);
+  border-color: var(--link);
 }
 .shape input {
   margin-left: auto;
   width: 1.25rem;
   height: 1.25rem;
-  accent-color: var(--purple);
+  accent-color: var(--link);
 }
 .shape-icon {
   width: 2.25rem;
@@ -381,9 +417,9 @@ kbd {
   display: flex;
   gap: 0.45rem;
   overflow-x: auto;
-  background: var(--ink);
+  background: var(--chrome);
   border-radius: 0.75rem;
-  scrollbar-color: #b5afdf var(--ink);
+  scrollbar-color: #b5afdf var(--chrome);
 }
 .filmstrip li {
   flex: none;
@@ -429,7 +465,7 @@ kbd {
   background: transparent;
   border-color: transparent;
   padding-inline: 0.3rem;
-  color: var(--purple);
+  color: var(--link);
 }
 .save-status {
   color: var(--muted);
@@ -448,17 +484,17 @@ kbd {
   max-width: none;
 }
 .error {
-  background: #ffdfd7;
-  color: #69271c;
+  background: var(--error-bg);
+  color: var(--error-ink);
 }
 .options {
   background: var(--paper);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--outline);
   padding: 0.85rem;
   border-radius: 0.8rem;
   display: grid;
   gap: 0.55rem;
-  box-shadow: 0 4px 12px #18223a20;
+  box-shadow: 0 4px 12px var(--panel-shadow);
 }
 .header-options {
   position: absolute;
@@ -466,9 +502,6 @@ kbd {
   top: 0.5rem;
   width: min(22rem, calc(100% - 2rem));
   z-index: 2;
-}
-.editor:has(.header-options) {
-  padding-top: 16rem;
 }
 .options label {
   display: flex;
@@ -480,7 +513,7 @@ kbd {
 }
 .options input,
 .options select {
-  accent-color: var(--purple);
+  accent-color: var(--link);
 }
 .options input:not([type='checkbox']):not([type='range']),
 .options select {
@@ -488,7 +521,7 @@ kbd {
   padding: 0.4rem;
   border-radius: 0.4rem;
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--raised);
   color: var(--ink);
 }
 .options input[type='checkbox'] {
@@ -539,19 +572,19 @@ kbd {
 .topbar .export-options button {
   background: var(--paper);
   color: var(--ink);
-  border-color: var(--ink);
+  border-color: var(--outline);
   white-space: normal;
 }
 .topbar .export-options button:hover:not(:disabled) {
-  background: #eee8df;
+  background: var(--hover);
 }
 .topbar .export-options button.primary {
   background: var(--purple);
   color: #fff;
-  border-color: var(--purple);
+  border-color: var(--link);
 }
 .topbar .export-options button.primary:hover:not(:disabled) {
-  background: #352290;
+  background: var(--primary-hover);
 }
 .export-options .download {
   text-align: center;
@@ -559,7 +592,7 @@ kbd {
 }
 .export-options .download.secondary {
   background: var(--paper);
-  border-color: var(--ink);
+  border-color: var(--outline);
   color: var(--ink);
 }
 .export-options p {
@@ -568,7 +601,7 @@ kbd {
 }
 .export-options progress {
   width: 100%;
-  accent-color: var(--purple);
+  accent-color: var(--link);
 }
 .export-ring,
 .export-symbol {
@@ -614,4 +647,42 @@ kbd {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.appearance-control {
+  position: relative;
+}
+.appearance-control summary {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  list-style: none;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 0.65rem;
+}
+.appearance-control summary::-webkit-details-marker {
+  display: none;
+}
+.appearance-control summary:hover {
+  background: #38425b;
+}
+.appearance-options {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 0.6rem);
+  right: 0;
+  width: min(15rem, calc(100vw - 1.5rem));
+  color: var(--ink);
+}
+motion-appearance {
+  display: block;
+}
+.editor-appearance {
+  border-top: 1px solid var(--border);
+  margin-top: 0.3rem;
+  padding-top: 0.45rem;
+}
+.appearance-label select {
+  min-height: 44px;
 }

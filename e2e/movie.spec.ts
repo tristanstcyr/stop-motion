@@ -304,3 +304,31 @@ test('closing export progress keeps it running; cancelling keeps frames and the 
   await expect(page.getByRole('button', { name: 'Frame 2', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Download Video' })).toHaveCount(0);
 });
+
+test('WiggleFrame follows the device and remembers a shared theme override', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await expect(page).toHaveTitle('WiggleFrame');
+  await expect(page.getByText('WiggleFrame', { exact: true })).toBeVisible();
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(html).toHaveCSS('color-scheme', 'dark');
+  await page.getByLabel('App settings', { exact: true }).first().click();
+  const appearance = page.getByRole('combobox', { name: 'Appearance', exact: true });
+  await expect(appearance).toHaveValue('system');
+  await appearance.selectOption('light');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('button', { name: 'New Movie' }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: 'Project settings', exact: true }).click();
+  await expect(appearance).toHaveValue('light');
+  await appearance.selectOption('dark');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await appearance.selectOption('system');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+});

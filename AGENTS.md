@@ -1,4 +1,4 @@
-# Stop Motion
+# WiggleFrame
 
 - Read [product scope](docs/product.md) and [architecture](docs/architecture.md) before making changes.
 - Keep project rules independent of Lit and browser APIs. Keep photos on device and never add a production backend by default.

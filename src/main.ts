@@ -5,6 +5,7 @@ import { setup, shelf, type ShelfCard } from './library/shelf';
 import { icon } from './ui/icons';
 import type { EditorSession } from './editor/editor';
 import './style.css';
+import './ui/appearance';
 
 class MotionApp extends LitElement {
   static properties = {
@@ -120,7 +121,13 @@ class MotionApp extends LitElement {
         @movies-back=${() => this.home()}
       ></motion-editor>`;
     return html` <header class="topbar">
-        ${this.view === 'setup' ? html`<button class="back" @click=${() => this.home()}>${icon('back')} My Movies</button>` : html`<span class="brand">${icon('movie')} Stop Motion</span>`}
+        ${this.view === 'setup' ? html`<button class="back" @click=${() => this.home()}>${icon('back')} My Movies</button>` : html`<span class="brand">${icon('movie')} WiggleFrame</span>`}
+        <details class="appearance-control">
+          <summary aria-label="App settings">${icon('gear')}</summary>
+          <section class="options appearance-options" aria-label="App settings">
+            <motion-appearance></motion-appearance>
+          </section>
+        </details>
       </header>
       <main>
         ${this.error ? html`<p class="notice error" role="alert">${this.error}</p>` : ''}

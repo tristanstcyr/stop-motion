@@ -1,4 +1,4 @@
-# Stop Motion
+# WiggleFrame
 
 A camera-first movie maker for kids and families. Take individual frames, play them back, and save a movie or an editable project. Frames stay in the browser unless you choose to download them.
 
@@ -23,4 +23,4 @@ npm run test:e2e
 
 Use **Save Project File** to back up a movie or transfer it to another device. The browser shelf is local to this site and browser profile; clearing site data can remove it. MP4 encoding depends on browser support. If it fails on mobile, open the project on a desktop browser with H.264 encoding support.
 
-See [product scope](docs/product.md), [architecture](docs/architecture.md), and [release checks](docs/release.md). No hosting is enabled.
+See [product scope](docs/product.md), [architecture](docs/architecture.md), and [release checks](docs/release.md). [Open WiggleFrame](https://tristanstcyr.github.io/stop-motion/) to try the live build.
