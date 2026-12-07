@@ -5,6 +5,9 @@ import { requestCamera, stopCamera, cameraMessage } from '../media/camera';
 import { capture } from '../media/images';
 import type { Frame, MovieDatabase } from '../storage/database';
 import { icon } from '../ui/icons';
+import { exportVersion, type ExportKind } from '../project/export-version';
+import { ExportFlow, type ExportState } from './export-flow';
+import { exportLabel, exportMenu, exportStatusIcon } from './export-menu';
 import './filmstrip';
 
 export interface EditorSession {
@@ -19,16 +22,6 @@ interface FrameView extends Frame {
 }
 type Camera = 'off' | 'starting' | 'live';
 type Panel = 'ghost' | 'export' | 'settings' | '';
-type Download = { url: string; name: string };
-
-function filename(title: string) {
-  return (
-    title
-      .replace(/[<>:"/\\|?*]+/gu, '-')
-      .replace(/^\.+|\.+$/gu, '')
-      .trim() || 'movie'
-  );
-}
 function frameView(frame: Frame): FrameView {
   return {
     ...frame,
@@ -54,7 +47,8 @@ class MotionEditor extends LitElement {
     playing: { state: true },
     error: { state: true },
     status: { state: true },
-    download: { state: true },
+    exportState: { state: true },
+    exportFormats: { state: true },
     undo: { state: true },
   };
   declare session: EditorSession;
@@ -66,8 +60,12 @@ class MotionEditor extends LitElement {
   declare private playing: boolean;
   declare private error: string;
   declare private status: string;
-  declare private download: Download | undefined;
+  declare private exportState: ExportState;
+  declare private exportFormats: boolean;
   declare private undo: (RestorePoint & { frame: FrameView }) | undefined;
+  private exportFlow = new ExportFlow((state) => {
+    this.exportState = state;
+  });
   private frames = new Map<string, FrameView>();
   private stream?: MediaStream;
   private cameraTicket = 0;
@@ -80,6 +78,8 @@ class MotionEditor extends LitElement {
     super();
     this.camera = 'off';
     this.panel = '';
+    this.exportState = {};
+    this.exportFormats = false;
     this.busy = false;
     this.playing = false;
     this.error = '';
@@ -105,19 +105,30 @@ class MotionEditor extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     window.addEventListener('keydown', this.onKey);
+    window.addEventListener('pointerdown', this.onPointerDown);
     document.addEventListener('visibilitychange', this.onVisibility);
   }
   disconnectedCallback() {
     super.disconnectedCallback();
     window.removeEventListener('keydown', this.onKey);
+    window.removeEventListener('pointerdown', this.onPointerDown);
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.endCamera();
     this.stopPlayback();
     this.unsubscribe?.();
     for (const frame of this.frames.values()) release(frame);
     release(this.undo?.frame);
-    if (this.download) URL.revokeObjectURL(this.download.url);
+    this.exportFlow.dispose();
   }
+  private onPointerDown = (event: PointerEvent) => {
+    if (
+      this.panel === 'export' &&
+      event.target instanceof Node &&
+      !this.querySelector('.export-control')?.contains(event.target)
+    ) {
+      this.panel = '';
+    }
+  };
   private onVisibility = () => {
     if (document.hidden) {
       this.endCamera();
@@ -126,9 +137,7 @@ class MotionEditor extends LitElement {
   };
   private onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && this.panel) {
-      const previous = this.panel;
-      this.panel = '';
-      this.querySelector<HTMLElement>('[data-panel="' + previous + '"]')?.focus();
+      this.closePanel();
       return;
     }
     const target = event.target;
@@ -309,6 +318,7 @@ class MotionEditor extends LitElement {
     this.clock = requestAnimationFrame(tick);
   }
   private togglePanel(panel: Panel) {
+    if (panel === 'export') this.exportFormats = false;
     this.panel = this.panel === panel ? '' : panel;
   }
   private closePanel() {
@@ -332,49 +342,24 @@ class MotionEditor extends LitElement {
       input.type === 'checkbox' ? { ghost: input.checked } : { opacity: input.valueAsNumber / 100 };
     await this.saveWork(() => this.commit({ kind: 'settings', settings }));
   }
-  private async exportMovie(video: boolean) {
-    if (this.busy || !this.project.order.length) return;
-    this.busy = true;
-    this.error = '';
-    this.status = video ? 'Making video…' : 'Preparing project file…';
-    this.closePanel();
-    if (this.download) URL.revokeObjectURL(this.download.url);
-    this.download = undefined;
-    const snapshot = this.project;
-    try {
-      const frames = snapshot.order.map((id) => {
-        const frame = this.frames.get(id);
-        if (!frame) throw new Error('A frame is missing.');
-        return frame.image;
-      });
-      let blob: Blob;
-      if (video) {
-        const { encodeMovie } = await import('../media/encode');
-        blob = await encodeMovie(snapshot, frames, (done) => {
-          if (done % 5 === 0)
-            this.status = 'Making video… ' + Math.round((100 * done) / frames.length) + '%';
-        });
-      } else {
-        const { pack } = await import('../storage/project-file');
-        blob = pack(snapshot, frames);
-      }
-      this.download = {
-        url: URL.createObjectURL(blob),
-        name: filename(snapshot.title) + (video ? '.mp4' : '.stopmotion'),
-      };
-      this.status = 'Ready to download';
-    } catch (error) {
-      this.status = '';
-      this.error = video
-        ? 'MP4 export couldn’t finish in this browser. Save a Project File and open it in Stop Motion on a desktop browser to try there.'
-        : error instanceof Error
-          ? error.message
-          : 'Could not save the project file.';
-      if (video) this.panel = 'export';
-    } finally {
-      this.busy = false;
-    }
+  private async focusExportHeading() {
+    await this.updateComplete;
+    if (this.panel === 'export') this.querySelector<HTMLElement>('#export-heading')?.focus();
   }
+
+  private startExport(kind: ExportKind) {
+    if (!this.project.order.length || this.exportState.job) return;
+    const snapshot = this.project;
+    const frames = snapshot.order.flatMap((id) => {
+      const frame = this.frames.get(id);
+      return frame ? [frame.image] : [];
+    });
+    if (frames.length !== snapshot.order.length) return;
+    this.exportFormats = false;
+    void this.exportFlow.start(kind, snapshot, frames);
+    void this.focusExportHeading();
+  }
+
   private renderPanel() {
     if (!this.panel) return nothing;
     if (this.panel === 'ghost')
@@ -426,26 +411,21 @@ class MotionEditor extends LitElement {
           <button type="button" @click=${() => this.closePanel()}>Cancel</button>
         </form>
       </section>`;
-    return html`<section
-      class="options header-options export-options"
-      id="export-options"
-      aria-label="Export movie"
-    >
-      <h2>Export movie</h2>
-      <button class="primary" @click=${() => this.exportMovie(true)} ?disabled=${this.busy}>
-        Save Video (.mp4)<small>Watch or share</small>
-      </button>
-      <button @click=${() => this.exportMovie(false)} ?disabled=${this.busy}>
-        Save Project File<small>Edit on another device</small>
-      </button>
-      <button @click=${() => this.closePanel()}>Close</button>
-    </section>`;
+    return nothing;
   }
   render() {
     const project = this.project;
     if (!project) return nothing;
     const live = this.camera === 'live',
       ready = this.camera !== 'starting';
+    const exported = this.exportState.download;
+    const previousExport = !!exported && exportVersion(project, exported.kind) !== exported.version;
+    const hasExport = !!(
+      exported ||
+      this.exportState.job ||
+      this.exportState.failure ||
+      this.exportState.cancelled
+    );
     const last = project.order.at(-1);
     const ghost = last && this.frames.get(last);
     const still = this.selected && this.frames.get(this.selected);
@@ -462,15 +442,40 @@ class MotionEditor extends LitElement {
           ${icon('back')} My Movies
         </button>
         <div class="top-actions">
-          <button
-            data-panel="export"
-            aria-expanded=${this.panel === 'export'}
-            aria-controls="export-options"
-            ?disabled=${!last || this.busy}
-            @click=${() => this.togglePanel('export')}
-          >
-            ${icon('export')} Export
-          </button>
+          <div class="export-control">
+            <button
+              data-panel="export"
+              aria-expanded=${this.panel === 'export'}
+              aria-controls=${this.panel === 'export' ? 'export-options' : nothing}
+              ?disabled=${!last && !hasExport}
+              @click=${() => this.togglePanel('export')}
+            >
+              ${exportStatusIcon(this.exportState, previousExport)}
+              ${hasExport ? 'Exports' : 'Export'}
+            </button>
+            <span class="visually-hidden" role="status"
+              >${exportLabel(this.exportState, previousExport)}</span
+            >
+            ${
+              this.panel === 'export'
+                ? exportMenu({
+                    state: this.exportState,
+                    previous: previousExport,
+                    formats: this.exportFormats,
+                    hasFrames: !!last,
+                    start: (kind) => this.startExport(kind),
+                    showFormats: (show) => {
+                      this.exportFormats = show;
+                      void this.focusExportHeading();
+                    },
+                    cancel: () => {
+                      this.exportFlow.cancel();
+                      void this.focusExportHeading();
+                    },
+                  })
+                : nothing
+            }
+          </div>
           <button
             data-panel="settings"
             class="gear"
@@ -486,7 +491,7 @@ class MotionEditor extends LitElement {
       </header>
       <main class="editor">
         <h1 tabindex="-1">${project.title}</h1>
-        ${this.panel !== 'ghost' ? this.renderPanel() : nothing}
+        ${this.panel === 'settings' ? this.renderPanel() : nothing}
         ${this.error ? html`<p class="notice error" role="alert">${this.error}</p>` : nothing}
         <div
           class="stage"
@@ -552,7 +557,6 @@ class MotionEditor extends LitElement {
           <span class="save-status" role="status"
             >${this.status || (this.persisted ? 'Saved on this device' : '')}</span
           >
-          ${this.download ? html`<a class="download" href=${this.download.url} download=${this.download.name}>${this.download.name.endsWith('.mp4') ? 'Download Video' : 'Download Project File'}</a>` : nothing}
         </div>
       </main>`;
   }
