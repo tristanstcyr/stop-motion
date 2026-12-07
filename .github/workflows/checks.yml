@@ -24,19 +24,19 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - name: Stage the site and commit-specific review link
-        if: github.ref == 'refs/heads/main' && inputs.deploy_pages == true
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.deploy_pages == true)
         run: |
           mkdir -p pages-output "pages-output/preview/$GITHUB_SHA"
           cp -R dist/. pages-output/
           cp -R dist/. "pages-output/preview/$GITHUB_SHA/"
           rm -rf pages-output/.vite "pages-output/preview/$GITHUB_SHA/.vite"
-      - if: github.ref == 'refs/heads/main' && inputs.deploy_pages == true
+      - if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.deploy_pages == true)
         uses: actions/upload-pages-artifact@v3
         with:
           path: pages-output
 
   deploy:
-    if: github.ref == 'refs/heads/main' && inputs.deploy_pages == true
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.deploy_pages == true)
     needs: verify
     runs-on: ubuntu-latest
     permissions:
