@@ -23,10 +23,17 @@ jobs:
       - run: npm run check
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Stage the site and commit-specific review link
+        if: github.ref == 'refs/heads/main' && inputs.deploy_pages == true
+        run: |
+          mkdir -p pages-output "pages-output/preview/$GITHUB_SHA"
+          cp -R dist/. pages-output/
+          cp -R dist/. "pages-output/preview/$GITHUB_SHA/"
+          rm -rf pages-output/.vite "pages-output/preview/$GITHUB_SHA/.vite"
       - if: github.ref == 'refs/heads/main' && inputs.deploy_pages == true
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: pages-output
 
   deploy:
     if: github.ref == 'refs/heads/main' && inputs.deploy_pages == true
@@ -42,3 +49,7 @@ jobs:
       - name: Deploy checked build
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Report the review link
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: printf '[Review this build](%s/preview/%s/)\n' "${PAGE_URL%/}" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
