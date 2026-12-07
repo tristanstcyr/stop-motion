@@ -3,6 +3,13 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      deploy_pages:
+        description: Publish the checked build to GitHub Pages
+        type: boolean
+        default: false
+permissions:
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -16,3 +23,22 @@ jobs:
       - run: npm run check
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - if: github.ref == 'refs/heads/main' && inputs.deploy_pages == true
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && inputs.deploy_pages == true
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy checked build
+        id: deployment
+        uses: actions/deploy-pages@v4
